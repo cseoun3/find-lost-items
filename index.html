@@ -1,682 +1,562 @@
-
-```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>찾아줘! - 우리 동네 & 학교 분실물 센터</title>
-    <!-- Tailwind CSS 로드 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans KR & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome 아이콘 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body {
-            font-family: 'Noto Sans KR', 'Inter', sans-serif;
-            background-color: #fdfbf7; /* 따뜻하고 부드러운 크림 톤 배경 */
-            color: #2d3748;
-        }
-        /* 스크롤바 커스텀 */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .card-transition {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .card-transition:hover {
-            transform: translateY(-2px);
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실시간 분실물 찾기 게시판</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6778;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+    }
 
-    <!-- 상단 네비게이션 헤더 -->
-    <header class="bg-white/90 backdrop-blur-md border-b border-amber-100 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="resetFilters()">
-                <div class="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center text-white shadow-md shadow-amber-200">
-                    <i class="fa-solid fa-magnifying-glass-location text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">찾아줘<span class="text-amber-500">!</span></h1>
-                    <p class="text-[11px] text-gray-500 -mt-1 hidden sm:block">함께 찾는 따뜻한 분실물 게시판</p>
-                </div>
-            </div>
-            
-            <button onclick="toggleFormModal()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm shadow-amber-200 transition flex items-center space-x-2 text-sm sm:text-base">
-                <i class="fa-solid fa-plus"></i>
-                <span>분실물 등록하기</span>
-            </button>
-        </div>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .notice {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input, select, textarea, button {
+      font: inherit;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .toolbar input, .toolbar select {
+      width: auto;
+      min-width: 160px;
+      flex: 1;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .badge-cat {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .badge-searching {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-found {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .item-title {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .item-desc {
+      margin: 0 0 14px;
+      white-space: pre-wrap;
+    }
+
+    .replies {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    .replies h4 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+
+    .reply-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .reply-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .reply-author {
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .reply-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .reply-form input[type="text"] {
+      flex: 1 1 140px;
+    }
+
+    .reply-form input.reply-msg {
+      flex: 3 1 220px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>실시간 분실물 찾기</h1>
+        <p class="subtitle">분실물 등록, 목격 제보 댓글, '물건 찾음' 상태 공유</p>
+      </div>
     </header>
 
-    <!-- 알림 토스트 메시지 영역 (alert() 대체) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+    <div class="notice">
+      개인정보 보호를 위해 전화번호, 주소, 학번·주민등록번호 등 민감한 정보는 적지 말고, 교무실·행정실·안내데스크 등 공용 보관 장소 중심으로 작성해 주세요.
+    </div>
 
-    <!-- 메인 컨텐츠 영역 -->
-    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        
-        <!-- 상단 배너 & 안전 수칙 안내 -->
-        <section class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 rounded-2xl p-5 mb-8 shadow-sm">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="space-y-1.5">
-                    <div class="inline-flex items-center space-x-1.5 bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span>안전한 분실물 찾기 안내</span>
-                    </div>
-                    <h2 class="text-lg sm:text-xl font-bold text-gray-800">소중한 물건을 잃어버리셨나요?</h2>
-                    <p class="text-sm text-gray-600 leading-relaxed">
-                        개인정보 보호를 위해 <strong>전화번호, 집 주소, 계좌번호 등 민감한 정보는 절대 적지 마세요.</strong><br class="hidden sm:inline">
-                        대신 <span class="underline decoration-amber-400 decoration-2 font-medium text-gray-800">학교 행정실, 도서관 안내데스크, 관리사무소</span> 등 안전한 보관 장소를 통해 전달받으세요!
-                    </p>
-                </div>
-                <div class="flex-shrink-0 flex items-center gap-3 bg-white/80 p-3.5 rounded-xl border border-amber-100">
-                    <div class="text-center px-2">
-                        <span class="block text-xs text-gray-500">찾는 중</span>
-                        <span id="stat-searching" class="text-xl font-bold text-amber-600">0</span>
-                    </div>
-                    <div class="h-8 w-px bg-amber-200"></div>
-                    <div class="text-center px-2">
-                        <span class="block text-xs text-gray-500">물건 찾음</span>
-                        <span id="stat-found" class="text-xl font-bold text-emerald-600">0</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 분실물 등록 폼 (접이식 또는 상단 카드 형태) -->
-        <section id="register-section" class="hidden mb-8 bg-white border border-gray-200 rounded-2xl p-6 shadow-lg transition-all">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-4 mb-5">
-                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
-                    <i class="fa-solid fa-pen-to-square text-amber-500"></i>
-                    <span>새로운 분실물 등록</span>
-                </h3>
-                <button onclick="toggleFormModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-
-            <form id="lost-item-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- 물품 종류 선택 -->
-                    <div>
-                        <label for="item-category" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                            물품 종류 <span class="text-rose-500">*</span>
-                        </label>
-                        <select id="item-category" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200 transition">
-                            <option value="" disabled selected>분실물 종류를 선택해주세요</option>
-                            <option value="지갑/카드">💳 지갑/카드</option>
-                            <option value="전자기기">📱 전자기기 (폰, 이어폰, 태블릿 등)</option>
-                            <option value="의류/잡화">🧥 의류/잡화 (우산, 안경, 모자 등)</option>
-                            <option value="가방/책">🎒 가방/책 (필통, 노트, 전공서적 등)</option>
-                            <option value="열쇠/액세서리">🔑 열쇠/액세서리 (키링, 시계 등)</option>
-                            <option value="기타">📦 기타</option>
-                        </select>
-                    </div>
-
-                    <!-- 분실물 제목 -->
-                    <div>
-                        <label for="item-title" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                            분실물 이름 (제목) <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" id="item-title" required maxlength="50" placeholder="예: 검정색 가죽 반지갑 / 에어팟 프로 2세대" 
-                            class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200 transition">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- 분실 장소 -->
-                    <div>
-                        <label for="item-location" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                            분실 추정 장소 <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" id="item-location" required maxlength="40" placeholder="예: 중앙도서관 2층 열람실, 본관 앞 벤치" 
-                            class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200 transition">
-                    </div>
-
-                    <!-- 분실 날짜 -->
-                    <div>
-                        <label for="item-date" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                            분실 날짜 <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="date" id="item-date" required 
-                            class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200 transition">
-                    </div>
-                </div>
-
-                <!-- 자세한 사항 -->
-                <div>
-                    <label for="item-description" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                        자세한 사항 (특징 및 전달 희망 장소) <span class="text-rose-500">*</span>
-                    </label>
-                    <textarea id="item-description" rows="3" required maxlength="400" 
-                        placeholder="물건의 색상, 브랜드, 부착된 키링이나 스티커 등 특징을 자세히 적어주세요.&#10;※ 개인 연락처 대신 '습득 시 1층 행정실에 맡겨주세요'와 같이 안전한 전달 방법을 적어주세요."
-                        class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200 transition"></textarea>
-                    <p class="mt-1.5 text-xs text-amber-700 flex items-center gap-1">
-                        <i class="fa-solid fa-circle-info"></i>
-                        <span>개인정보 보호를 위해 전화번호나 집 주소는 입력하지 않도록 주의해주세요.</span>
-                    </p>
-                </div>
-
-                <div class="flex items-center justify-end gap-2.5 pt-2">
-                    <button type="button" onclick="toggleFormModal()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition">
-                        취소
-                    </button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition">
-                        분실물 등록 완료
-                    </button>
-                </div>
-            </form>
-        </section>
-
-        <!-- 필터 및 검색 컨트롤 바 -->
-        <section class="mb-6 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <!-- 카테고리 탭 필터 -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-2 sm:pb-0 no-scrollbar" id="category-filters">
-                    <button onclick="setCategoryFilter('전체')" data-cat="전체" class="cat-btn active px-3.5 py-1.5 rounded-full text-sm font-medium bg-gray-900 text-white whitespace-nowrap transition">
-                        전체
-                    </button>
-                    <button onclick="setCategoryFilter('지갑/카드')" data-cat="지갑/카드" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        💳 지갑/카드
-                    </button>
-                    <button onclick="setCategoryFilter('전자기기')" data-cat="전자기기" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        📱 전자기기
-                    </button>
-                    <button onclick="setCategoryFilter('의류/잡화')" data-cat="의류/잡화" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        🧥 의류/잡화
-                    </button>
-                    <button onclick="setCategoryFilter('가방/책')" data-cat="가방/책" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        🎒 가방/책
-                    </button>
-                    <button onclick="setCategoryFilter('열쇠/액세서리')" data-cat="열쇠/액세서리" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        🔑 열쇠/액세서리
-                    </button>
-                    <button onclick="setCategoryFilter('기타')" data-cat="기타" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition">
-                        📦 기타
-                    </button>
-                </div>
-
-                <!-- '찾는 중'만 보기 토글 & 검색 -->
-                <div class="flex items-center justify-between sm:justify-end gap-3">
-                    <label class="inline-flex items-center cursor-pointer select-none bg-white px-3 py-1.5 rounded-xl border border-gray-200">
-                        <input type="checkbox" id="only-searching-checkbox" onchange="renderItems()" class="sr-only peer">
-                        <div class="relative w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-                        <span class="ms-2 text-xs font-semibold text-gray-700">찾는 중만 보기</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- 키워드 검색 입력창 -->
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                <input type="text" id="search-input" oninput="renderItems()" placeholder="물품 이름, 분실 장소, 특징으로 검색해보세요..." 
-                    class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 transition">
-            </div>
-        </section>
-
-        <!-- 분실물 게시글 목록 컨테이너 -->
-        <section id="items-list" class="space-y-6">
-            <!-- 자바스크립트로 카드 렌더링 -->
-        </section>
-
-        <!-- 검색 결과 없음 안내 -->
-        <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300">
-            <div class="w-16 h-16 bg-amber-50 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
-                <i class="fa-regular fa-folder-open"></i>
-            </div>
-            <h4 class="text-base font-bold text-gray-800">조건에 맞는 분실물 게시글이 없습니다</h4>
-            <p class="text-sm text-gray-500 mt-1">다른 카테고리를 선택하거나 새로운 분실물을 등록해보세요.</p>
+    <section class="card">
+      <h2 style="margin: 0 0 14px; font-size: 1.15rem;">분실물 등록하기</h2>
+      <form id="postForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="category">분실물 종류</label>
+            <select id="category" required>
+              <option value="지갑/카드">지갑/카드</option>
+              <option value="전자기기">전자기기</option>
+              <option value="가방/의류">가방/의류</option>
+              <option value="학생증/열쇠/서류">학생증/열쇠/서류</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="location">분실 장소</label>
+            <input id="location" type="text" placeholder="예: 2층 도서관 열람실" required />
+          </div>
+          <div class="field">
+            <label for="author">작성자 닉네임</label>
+            <input id="author" type="text" placeholder="예: 민지" required />
+          </div>
         </div>
 
+        <div class="field">
+          <label for="title">물품 이름 / 요약</label>
+          <input id="title" type="text" placeholder="예: 검정색 무선 이어폰 케이스" required />
+        </div>
+
+        <div class="field">
+          <label for="description">자세한 사항</label>
+          <textarea id="description" placeholder="색상, 브랜드, 스티커나 상처 같은 특징, 잃어버린 시간대 등을 적어주세요." required></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">분실물 올리기</button>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="물품 이름, 장소, 특징 검색..." />
+      <select id="filterCategory">
+        <option value="ALL">전체 종류</option>
+        <option value="지갑/카드">지갑/카드</option>
+        <option value="전자기기">전자기기</option>
+        <option value="가방/의류">가방/의류</option>
+        <option value="학생증/열쇠/서류">학생증/열쇠/서류</option>
+        <option value="기타">기타</option>
+      </select>
+      <select id="filterStatus">
+        <option value="ALL">전체 상태</option>
+        <option value="searching">찾는 중만 보기</option>
+        <option value="found">물건 찾음만 보기</option>
+      </select>
+    </div>
+
+    <main id="postList">
+      <div class="card empty">불러오는 중...</div>
     </main>
+  </div>
 
-    <!-- 하단 푸터 -->
-    <footer class="bg-white border-t border-gray-200/80 py-6 mt-12">
-        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500 space-y-1">
-            <p class="font-medium text-gray-700">찾아줘! - 안전한 분실물 찾기 커뮤니티</p>
-            <p>본 서비스는 브라우저 저장소(localStorage)를 사용하며, 타인의 개인정보를 보호하는 문화를 지향합니다.</p>
-        </div>
-    </footer>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      push,
+      update,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
-    <script>
-        // 로컬 스토리지 키 이름
-        const STORAGE_KEY = 'lost_and_found_items_v1';
+    const firebaseConfig = {
+      apiKey: "AIzaSyDdYhohqYJkHzJIgrOuNMglO6XmAtCHRU0",
+      authDomain: "findandlost-26107.firebaseapp.com",
+      databaseURL: "https://findandlost-26107-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "findandlost-26107",
+      storageBucket: "findandlost-26107.firebasestorage.app",
+      messagingSenderId: "709740480316",
+      appId: "1:709740480316:web:5a5f0e3cdcd1dffb8f0039"
+    };
 
-        // 카테고리별 아이콘 및 스타일 매핑
-        const CATEGORY_META = {
-            '지갑/카드': { icon: '💳', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-            '전자기기': { icon: '📱', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-            '의류/잡화': { icon: '🧥', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-            '가방/책': { icon: '🎒', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
-            '열쇠/액세서리': { icon: '🔑', bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200' },
-            '기타': { icon: '📦', bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200' }
-        };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const itemsRef = ref(db, "lostItems");
 
-        // 초기 샘플 데이터 (처음 방문 시 표시)
-        const SAMPLE_DATA = [
-            {
-                id: 'sample-1',
-                category: '전자기기',
-                title: '흰색 무선 이어폰 (쿼카 스티커 부착)',
-                location: '중앙도서관 3층 노트북 열람실 책상 위',
-                date: new Date(Date.now() - 86400000).toISOString().split('T')[0], // 어제 날짜
-                description: '충전 케이스 겉면에 귀여운 쿼카 스티커가 붙어 있습니다. 어제 오후 5시쯤 공부하다가 두고 나온 것 같아요. 혹시 습득하신 분은 도서관 1층 안내데스크에 맡겨주시면 정말 감사하겠습니다!',
-                isFound: false,
-                createdAt: '방금 전',
-                comments: [
-                    {
-                        id: 'c-101',
-                        author: '도서관지킴이',
-                        text: '방금 3층 창가 쪽 자리에서 쿼카 스티커 붙은 케이스 발견해서 1층 안내데스크 분실물함에 맡겨두었습니다! 확인해보세요 :)',
-                        createdAt: '10분 전'
-                    }
-                ]
-            },
-            {
-                id: 'sample-2',
-                category: '지갑/카드',
-                title: '네이비색 천 소재 카드지갑',
-                location: '학생회관 앞 횡단보도 부근',
-                date: new Date(Date.now() - 172800000).toISOString().split('T')[0], // 2일 전
-                description: '학생증과 교통카드가 들어있는 남색 패브릭 카드지갑입니다. 지퍼 고리에 작은 은색 별 참이 달려있어요. 습득하시면 학생회관 1층 행정실로 전달 부탁드립니다.',
-                isFound: true,
-                createdAt: '2일 전',
-                comments: [
-                    {
-                        id: 'c-201',
-                        author: '지나가던학생',
-                        text: '횡단보도 옆 벤치에 있어서 학생회관 행정실에 전달해 드렸습니다!',
-                        createdAt: '1일 전'
-                    },
-                    {
-                        id: 'c-202',
-                        author: '글쓴이',
-                        text: '행정실에서 무사히 잘 찾았습니다! 정말 감사합니다 복 받으실 거예요!!',
-                        createdAt: '1일 전'
-                    }
-                ]
-            }
-        ];
+    const postForm = document.getElementById("postForm");
+    const postList = document.getElementById("postList");
+    const searchInput = document.getElementById("searchInput");
+    const filterCategory = document.getElementById("filterCategory");
+    const filterStatus = document.getElementById("filterStatus");
 
-        // 상태 변수
-        let items = [];
-        let currentCategory = '전체';
+    let latestItems = [];
 
-        // 초기화 실행
-        window.onload = function () {
-            loadItems();
-            // 오늘 날짜를 등록 폼 기본값으로 설정
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('item-date').value = today;
-            renderItems();
-        };
+    function escapeHTML(str = "") {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
 
-        // localStorage에서 데이터 불러오기
-        function loadItems() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    items = JSON.parse(saved);
-                } else {
-                    items = [...SAMPLE_DATA];
-                    saveItems();
-                }
-            } catch (e) {
-                console.error('데이터 로드 오류:', e);
-                items = [...SAMPLE_DATA];
-            }
+    function formatDate(timestamp) {
+      if (!timestamp) return "방금 전";
+      const d = new Date(timestamp);
+      if (Number.isNaN(d.getTime())) return "방금 전";
+      return d.toLocaleString("ko-KR", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    postForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = postForm.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+
+      try {
+        await push(itemsRef, {
+          category: document.getElementById("category").value,
+          location: document.getElementById("location").value.trim(),
+          author: document.getElementById("author").value.trim(),
+          title: document.getElementById("title").value.trim(),
+          description: document.getElementById("description").value.trim(),
+          status: "searching",
+          replies: {},
+          createdAt: Date.now()
+        });
+        postForm.reset();
+      } catch (err) {
+        alert("글 등록 중 오류가 발생했습니다. Realtime Database 규칙을 확인해 주세요.");
+        console.error(err);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function renderItems() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const cat = filterCategory.value;
+      const status = filterStatus.value;
+
+      const filtered = latestItems.filter((item) => {
+        const matchCat = cat === "ALL" || item.category === cat;
+        const matchStatus = status === "ALL" || item.status === status;
+        const text = `${item.title || ""} ${item.description || ""} ${item.location || ""} ${item.author || ""}`.toLowerCase();
+        const matchKeyword = !keyword || text.includes(keyword);
+        return matchCat && matchStatus && matchKeyword;
+      });
+
+      if (filtered.length === 0) {
+        postList.innerHTML = `<div class="card empty">조건에 맞는 분실물 글이 없습니다.</div>`;
+        return;
+      }
+
+      postList.innerHTML = filtered.map((item) => {
+        const isFound = item.status === "found";
+        const repliesObj = item.replies && typeof item.replies === "object" ? item.replies : {};
+        const replies = Object.values(repliesObj);
+
+        const repliesHTML = replies.length
+          ? replies.map((r) => `
+              <div class="reply-box">
+                <span class="reply-author">${escapeHTML(r.author || "익명")}</span>
+                <span>${escapeHTML(r.message || "")}</span>
+              </div>
+            `).join("")
+          : `<div class="meta">아직 등록된 제보 답변이 없습니다.</div>`;
+
+        return `
+          <article class="card" data-id="${escapeHTML(item.id)}">
+            <div class="item-header">
+              <div>
+                <div class="badges">
+                  <span class="badge badge-cat">${escapeHTML(item.category)}</span>
+                  <span class="badge ${isFound ? "badge-found" : "badge-searching"}">
+                    ${isFound ? "물건 찾음" : "찾는 중"}
+                  </span>
+                </div>
+                <h3 class="item-title">${escapeHTML(item.title)}</h3>
+              </div>
+              <button
+                type="button"
+                class="btn-sm ${isFound ? "btn-secondary" : "btn-primary"} toggle-status-btn"
+                data-id="${escapeHTML(item.id)}"
+                data-next="${isFound ? "searching" : "found"}"
+              >
+                ${isFound ? "찾는 중으로 변경" : "물건 찾음으로 표시"}
+              </button>
+            </div>
+
+            <div class="meta">
+              장소: <strong>${escapeHTML(item.location)}</strong> · 작성자: ${escapeHTML(item.author)} · ${formatDate(item.createdAt)}
+            </div>
+            <p class="item-desc">${escapeHTML(item.description)}</p>
+
+            <div class="replies">
+              <h4>발견 제보 및 답변 (${replies.length})</h4>
+              <div class="reply-list">${repliesHTML}</div>
+              <form class="reply-form" data-id="${escapeHTML(item.id)}">
+                <input type="text" class="reply-author-input" placeholder="제보자 닉네임" required />
+                <input type="text" class="reply-msg" placeholder="어디서 봤는지, 어디에 맡겼는지 답변을 남겨주세요" required />
+                <button type="submit" class="btn-secondary btn-sm">답변 등록</button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    postList.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".toggle-status-btn");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const nextStatus = btn.dataset.next;
+      btn.disabled = true;
+
+      try {
+        await update(ref(db, `lostItems/${id}`), { status: nextStatus });
+      } catch (err) {
+        alert("상태 변경 중 오류가 발생했습니다.");
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    postList.addEventListener("submit", async (e) => {
+      const form = e.target.closest(".reply-form");
+      if (!form) return;
+      e.preventDefault();
+
+      const id = form.dataset.id;
+      const authorInput = form.querySelector(".reply-author-input");
+      const msgInput = form.querySelector(".reply-msg");
+      const submitBtn = form.querySelector('button[type="submit"]');
+
+      const author = authorInput.value.trim();
+      const message = msgInput.value.trim();
+      if (!author || !message) return;
+
+      submitBtn.disabled = true;
+      try {
+        await push(ref(db, `lostItems/${id}/replies`), {
+          author,
+          message,
+          createdAt: Date.now()
+        });
+        form.reset();
+      } catch (err) {
+        alert("답변 등록 중 오류가 발생했습니다.");
+        console.error(err);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    searchInput.addEventListener("input", renderItems);
+    filterCategory.addEventListener("change", renderItems);
+    filterStatus.addEventListener("change", renderItems);
+
+    onValue(
+      itemsRef,
+      (snapshot) => {
+        const val = snapshot.val();
+        if (!val || typeof val !== "object") {
+          latestItems = [];
+        } else {
+          latestItems = Object.entries(val).map(([id, data]) => ({
+            id,
+            ...(data || {})
+          }));
+          latestItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
-
-        // localStorage에 데이터 저장하기
-        function saveItems() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-            } catch (e) {
-                console.error('데이터 저장 오류:', e);
-                showToast('브라우저 저장 공간이 부족하여 저장에 실패했습니다.', 'error');
-            }
-        }
-
-        // 토스트 알림 메시지 표시 (alert() 대체)
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const bgColor = type === 'success' ? 'bg-gray-900 text-white' : 
-                            type === 'found' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white';
-            const icon = type === 'found' ? 'fa-circle-check' : 
-                         type === 'error' ? 'fa-circle-exclamation' : 'fa-bell';
-
-            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-lg flex items-center space-x-2.5 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
-            
-            container.appendChild(toast);
-
-            // 애니메이션 진입
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            // 3초 후 제거
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // 등록 폼 열기/닫기 토글
-        function toggleFormModal() {
-            const section = document.getElementById('register-section');
-            section.classList.toggle('hidden');
-            if (!section.classList.contains('hidden')) {
-                section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                document.getElementById('item-category').focus();
-            }
-        }
-
-        // 새 분실물 등록 처리
-        function handleFormSubmit(event) {
-            event.preventDefault();
-
-            const category = document.getElementById('item-category').value;
-            const title = document.getElementById('item-title').value.trim();
-            const location = document.getElementById('item-location').value.trim();
-            const date = document.getElementById('item-date').value;
-            const description = document.getElementById('item-description').value.trim();
-
-            if (!category || !title || !location || !date || !description) {
-                showToast('모든 필수 항목을 입력해주세요.', 'error');
-                return;
-            }
-
-            const newItem = {
-                id: 'item-' + Date.now(),
-                category,
-                title,
-                location,
-                date,
-                description,
-                isFound: false,
-                createdAt: formatTimeNow(),
-                comments: []
-            };
-
-            items.unshift(newItem);
-            saveItems();
-
-            // 폼 초기화 및 닫기
-            document.getElementById('lost-item-form').reset();
-            document.getElementById('item-date').value = new Date().toISOString().split('T')[0];
-            document.getElementById('register-section').classList.add('hidden');
-
-            // 필터 초기화 후 렌더링
-            currentCategory = '전체';
-            updateCategoryButtons();
-            renderItems();
-            showToast('분실물 게시글이 등록되었습니다!');
-        }
-
-        // '물건 찾음' 상태 토글
-        function toggleFoundStatus(itemId) {
-            const item = items.find(i => i.id === itemId);
-            if (!item) return;
-
-            item.isFound = !item.isFound;
-            saveItems();
-            renderItems();
-
-            if (item.isFound) {
-                showToast('🎉 축하합니다! "물건 찾음" 상태로 변경되었습니다.', 'found');
-            } else {
-                showToast('다시 "찾는 중" 상태로 변경되었습니다.');
-            }
-        }
-
-        // 댓글(제보 답변) 등록 처리
-        function handleCommentSubmit(event, itemId) {
-            event.preventDefault();
-            const form = event.target;
-            const authorInput = form.querySelector('.comment-author');
-            const textInput = form.querySelector('.comment-text');
-
-            const author = authorInput.value.trim() || '익명의 제보자';
-            const text = textInput.value.trim();
-
-            if (!text) {
-                showToast('답변 내용을 입력해주세요.', 'error');
-                return;
-            }
-
-            const item = items.find(i => i.id === itemId);
-            if (!item) return;
-
-            item.comments.push({
-                id: 'c-' + Date.now(),
-                author,
-                text,
-                createdAt: formatTimeNow()
-            });
-
-            saveItems();
-            renderItems();
-            showToast('소중한 제보 답변이 등록되었습니다!');
-        }
-
-        // 카테고리 필터 설정
-        function setCategoryFilter(category) {
-            currentCategory = category;
-            updateCategoryButtons();
-            renderItems();
-        }
-
-        // 필터 초기화
-        function resetFilters() {
-            currentCategory = '전체';
-            document.getElementById('only-searching-checkbox').checked = false;
-            document.getElementById('search-input').value = '';
-            updateCategoryButtons();
-            renderItems();
-        }
-
-        // 카테고리 버튼 활성 스타일 업데이트
-        function updateCategoryButtons() {
-            const buttons = document.querySelectorAll('.cat-btn');
-            buttons.forEach(btn => {
-                if (btn.dataset.cat === currentCategory) {
-                    btn.className = 'cat-btn active px-3.5 py-1.5 rounded-full text-sm font-semibold bg-gray-900 text-white whitespace-nowrap transition shadow-sm';
-                } else {
-                    btn.className = 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 whitespace-nowrap transition';
-                }
-            });
-        }
-
-        // 통계 카운트 업데이트
-        function updateStats() {
-            const searchingCount = items.filter(i => !i.isFound).length;
-            const foundCount = items.filter(i => i.isFound).length;
-            document.getElementById('stat-searching').textContent = searchingCount;
-            document.getElementById('stat-found').textContent = foundCount;
-        }
-
-        // 메인 목록 렌더링
-        function renderItems() {
-            updateStats();
-
-            const listContainer = document.getElementById('items-list');
-            const emptyState = document.getElementById('empty-state');
-            const onlySearching = document.getElementById('only-searching-checkbox').checked;
-            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
-
-            // 필터링 적용
-            const filtered = items.filter(item => {
-                const matchCat = currentCategory === '전체' || item.category === currentCategory;
-                const matchStatus = !onlySearching || !item.isFound;
-                const matchKeyword = !keyword || 
-                    item.title.toLowerCase().includes(keyword) || 
-                    item.location.toLowerCase().includes(keyword) || 
-                    item.description.toLowerCase().includes(keyword);
-                return matchCat && matchStatus && matchKeyword;
-            });
-
-            if (filtered.length === 0) {
-                listContainer.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-
-            listContainer.innerHTML = filtered.map(item => {
-                const meta = CATEGORY_META[item.category] || CATEGORY_META['기타'];
-                
-                // 상태에 따른 카드 스타일 및 뱃지 분기
-                const cardStyle = item.isFound 
-                    ? 'bg-emerald-50/40 border-emerald-200/90' 
-                    : 'bg-white border-gray-200/90 shadow-sm hover:shadow-md';
-
-                const statusBadge = item.isFound
-                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                         <i class="fa-solid fa-circle-check text-emerald-600"></i> 물건 찾음
-                       </span>`
-                    : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> 찾는 중
-                       </span>`;
-
-                const toggleButton = item.isFound
-                    ? `<button onclick="toggleFoundStatus('${item.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-gray-600 border border-gray-300 hover:bg-gray-50 transition">
-                         <i class="fa-solid fa-rotate-left"></i> 찾는 중으로 되돌리기
-                       </button>`
-                    : `<button onclick="toggleFoundStatus('${item.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
-                         <i class="fa-solid fa-check"></i> 물건 찾음으로 표시
-                       </button>`;
-
-                // 댓글 목록 HTML 생성
-                const commentsHTML = item.comments.length > 0 
-                    ? item.comments.map(c => `
-                        <div class="bg-white/90 border border-gray-100 rounded-xl p-3.5 text-sm shadow-xs">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="font-bold text-gray-800 text-xs flex items-center gap-1.5">
-                                    <i class="fa-solid fa-user-check text-amber-500"></i>
-                                    ${escapeHTML(c.author)}
-                                </span>
-                                <span class="text-[11px] text-gray-400">${escapeHTML(c.createdAt)}</span>
-                            </div>
-                            <p class="text-gray-700 leading-relaxed whitespace-pre-line">${escapeHTML(c.text)}</p>
-                        </div>
-                    `).join('')
-                    : `<p class="text-xs text-gray-400 text-center py-2">아직 등록된 제보나 답변이 없습니다. 물건을 보셨다면 아래에 답변을 남겨주세요!</p>`;
-
-                return `
-                <article class="card-transition rounded-2xl border ${cardStyle} overflow-hidden">
-                    <!-- 게시글 본문 영역 -->
-                    <div class="p-5 sm:p-6">
-                        <!-- 상단 뱃지 및 상태 변경 버튼 -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-                            <div class="flex items-center flex-wrap gap-2">
-                                ${statusBadge}
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${meta.bg} ${meta.text} border ${meta.border}">
-                                    <span>${meta.icon}</span>
-                                    <span>${escapeHTML(item.category)}</span>
-                                </span>
-                            </div>
-                            <div>
-                                ${toggleButton}
-                            </div>
-                        </div>
-
-                        <!-- 제목 -->
-                        <h3 class="text-lg sm:text-xl font-bold ${item.isFound ? 'text-gray-600 line-through decoration-emerald-500/60' : 'text-gray-900'} mb-2.5">
-                            ${escapeHTML(item.title)}
-                        </h3>
-
-                        <!-- 분실 장소 & 날짜 메타 정보 -->
-                        <div class="flex flex-wrap items-center gap-y-1.5 gap-x-4 text-xs sm:text-sm text-gray-600 bg-gray-50/80 px-3.5 py-2.5 rounded-xl border border-gray-100 mb-4">
-                            <div class="flex items-center gap-1.5">
-                                <i class="fa-solid fa-location-dot text-rose-500"></i>
-                                <span class="font-medium text-gray-500">분실 장소:</span>
-                                <span class="font-semibold text-gray-800">${escapeHTML(item.location)}</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <i class="fa-regular fa-calendar text-amber-600"></i>
-                                <span class="font-medium text-gray-500">분실 날짜:</span>
-                                <span class="font-semibold text-gray-800">${escapeHTML(item.date)}</span>
-                            </div>
-                        </div>
-
-                        <!-- 상세 설명 -->
-                        <p class="text-sm sm:text-base text-gray-700 leading-relaxed whitespace-pre-line">
-                            ${escapeHTML(item.description)}
-                        </p>
-                    </div>
-
-                    <!-- 하단 제보 및 답변(댓글) 영역 -->
-                    <div class="bg-gray-50/90 border-t border-gray-200/70 px-5 sm:px-6 py-4">
-                        <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                                <i class="fa-regular fa-comments text-amber-500 text-sm"></i>
-                                <span>목격 제보 및 답변 (${item.comments.length})</span>
-                            </h4>
-                        </div>
-
-                        <!-- 답변 리스트 -->
-                        <div class="space-y-2.5 mb-4">
-                            ${commentsHTML}
-                        </div>
-
-                        <!-- 답변 작성 폼 -->
-                        <form onsubmit="handleCommentSubmit(event, '${item.id}')" class="flex flex-col sm:flex-row gap-2">
-                            <input type="text" maxlength="15" placeholder="닉네임 (선택)" 
-                                class="comment-author sm:w-32 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm focus:border-amber-500 focus:outline-none">
-                            <div class="flex-grow flex gap-2">
-                                <input type="text" required maxlength="200" placeholder="물건을 발견했거나 보관 위치를 아신다면 답변을 남겨주세요!" 
-                                    class="comment-text flex-grow rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs sm:text-sm focus:border-amber-500 focus:outline-none">
-                                <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">
-                                    답변 등록
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </article>
-                `;
-            }).join('');
-        }
-
-        // XSS 방지를 위한 HTML 이스케이프 헬퍼
-        function escapeHTML(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // 현재 시간 포맷 (예: 14:30)
-        function formatTimeNow() {
-            const now = new Date();
-            const month = now.getMonth() + 1;
-            const day = now.getDate();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            return `${month}/${day} ${hours}:${minutes}`;
-        }
-    </script>
+        renderItems();
+      },
+      (err) => {
+        postList.innerHTML = `<div class="card empty">데이터를 불러오지 못했습니다. Realtime Database 설정과 규칙을 확인해 주세요.</div>`;
+        console.error(err);
+      }
+    );
+  </script>
 </body>
 </html>
-```
